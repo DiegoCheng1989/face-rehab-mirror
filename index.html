@@ -3,105 +3,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1424">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>通勤臉部練習鏡</title>
+<meta name="mobile-web-app-capable" content="yes">
+<title>臉部練習鏡</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="臉部練習">
 <style>
 [hidden]{display:none!important}
-:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:#0e1424;color:#eef2fa;font:16px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip}
-.top{flex:1 1 50%;position:relative;background:#000;min-height:38vh;overflow:hidden}
+:root{color-scheme:dark;--bg:#0e1424;--ink:#eef2fa;--mut:#aab3c8;--hold:#ff8a6b;--rest:#5cc5cc;--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.app{height:100svh;min-height:560px;display:flex;flex-direction:column}
+.mode{display:flex;gap:6px;padding:8px 10px}
+.mode button{flex:1;font-size:14px;min-height:40px;padding:6px 8px}
+.mode button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.top{flex:1 1 48%;position:relative;background:#000;overflow:hidden;margin:0 10px;border-radius:18px}
 .top video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-.top .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;color:#aab3c8}
 .guide{position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed rgba(255,255,255,.35);pointer-events:none}
 .lbl{position:absolute;top:8px;right:10px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px}
-.bot{flex:1 1 50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px 16px 14px;gap:4px}
-.step{color:#aab3c8;font-size:15px;margin:0}.cue{font-size:clamp(22px,6vw,32px);font-weight:700;line-height:1.3;margin:4px 0;text-wrap:balance}
-.sec{font-size:clamp(56px,18vw,96px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;margin:0}.rep{color:#aab3c8;margin:0;min-height:1.5em}
-.bar{width:100%;max-width:520px;height:8px;background:rgba(255,255,255,.15);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#5cc5cc;width:0}
+.rdot{position:absolute;top:8px;left:10px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px;color:#ff6b6b}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;color:var(--mut)}
+.meter{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.6);border-radius:12px;padding:8px 10px;font-size:14px}
+.mtrack{height:8px;background:rgba(255,255,255,.2);border-radius:9px;overflow:hidden;margin-top:4px}.mtrack i{display:block;height:100%;background:var(--hold);width:0;transition:width .15s}
+.bot{flex:1 1 52%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 16px 10px;gap:2px}
+.step{color:var(--mut);font-size:15px;margin:0}.cue{font-size:clamp(22px,6vw,32px);font-weight:700;line-height:1.3;margin:2px 0;text-wrap:balance}.cue.rest{color:var(--rest)}
+.sec{font-size:clamp(52px,16vw,92px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;margin:0}.rep{color:var(--mut);margin:0;min-height:1.5em}
+.bar{width:100%;max-width:520px;height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--rest);width:0}
 .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#eef2fa}
-button.go{background:#ff8a6b;border-color:#ff8a6b;color:#141b2d;font-weight:700;min-width:130px;min-height:52px;font-size:19px}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent;color:var(--ink)}
+button.go{background:var(--hold);border-color:var(--hold);color:#141b2d;font-weight:700;min-width:130px;min-height:52px;font-size:19px}
 button:disabled{opacity:.4}button:focus-visible{outline:3px solid #8ea8ff;outline-offset:2px}
-.tip{color:#aab3c8;font-size:14px;margin:6px 0 0;min-height:1.4em}
-.foot{font-size:12px;color:#7d87a0;padding:0 16px 10px;text-align:center}
-@media(orientation:landscape) and (min-width:700px){body{flex-direction:row}.top,.bot{flex:1 1 50%}}
+.tip{color:var(--mut);font-size:14px;margin:4px 0 0;min-height:1.4em;max-width:520px}
+.more{padding:16px;max-width:720px;margin:0 auto}
+.sum{background:#141b2d;border-radius:20px;padding:18px;margin:6px 10px 16px}
+.sum h2{margin:0 0 6px;font-size:22px}.cheer{font-size:19px;font-weight:700;color:var(--rest);margin:4px 0 10px}
+.sum ul{padding-left:1.2em;margin:0 0 12px}.sum li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}th.n,td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.play{min-height:36px;padding:4px 12px;font-size:14px}
+.small{font-size:13px;color:var(--mut)}.warn{color:var(--hold)}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;min-height:40px;font-weight:700;display:flex;align-items:center}
+.lst{list-style:none;padding:0;margin:6px 0}.lst li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+label.opt{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}label.opt input{width:20px;height:20px;flex:none}
+#replay{width:100%;max-height:50vh;border-radius:12px;background:#000;margin-top:10px;transform:scaleX(-1)}
+.foot{font-size:12px;color:#7d87a0;padding:0 16px 20px;text-align:center}
+@media(orientation:landscape) and (min-width:700px){.app{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr}.mode{grid-column:1/3}.top{margin-bottom:10px}}
 </style></head><body>
-<div class="top"><video id="camv" playsinline muted autoplay></video><div class="guide"></div><span class="lbl" id="lbl" hidden>畫面右邊＝你的左臉</span>
- <div class="ph" id="ph"><b style="color:#eef2fa;font-size:18px">上半部當鏡子用</b><span>影像只顯示在你的螢幕上，不錄影、不上傳。</span><button id="camBtn">開啟鏡頭</button><span id="camMsg"></span></div></div>
-<div class="bot">
- <p class="step" id="cmStep"></p><p class="cue" id="cmCue" aria-live="polite"></p><p class="sec" id="cmSec"></p><p class="rep" id="cmRep"></p>
- <div class="bar"><i id="cmBar"></i></div>
- <div class="btns"><button class="go" id="cmGo">開始</button><button id="cmSkip">跳過</button><button id="cmStop">結束</button><button id="camOff" hidden>關鏡頭</button></div>
- <p class="tip" id="cmTip"></p>
- <label style="font-size:14px;color:#aab3c8;display:flex;gap:6px;align-items:center;min-height:40px"><input type="checkbox" id="cmSound" style="width:18px;height:18px">提示音（建議戴耳機）</label>
+<div class="app">
+ <div class="mode"><button data-m="full" id="mFull">完整版</button><button data-m="commute" id="mCom">通勤版</button></div>
+ <div class="top"><video id="camv" playsinline muted autoplay></video><div class="guide"></div>
+  <span class="lbl" id="lbl" hidden>畫面右邊＝你的左臉</span><span class="rdot" id="recDot" hidden>● 錄影中</span>
+  <div class="meter" id="meter" hidden><span id="mtxt"></span><div class="mtrack"><i id="mbarL"></i></div></div>
+  <div class="ph" id="ph"><b style="color:var(--ink);font-size:18px">上半部當鏡子用</b><span>練習中會自動錄下動作並量測左右臉。影像只在這支手機上，不上傳。</span><button id="camBtn">開啟鏡頭</button><span id="camMsg"></span></div>
+ </div>
+ <div class="bot">
+  <p class="step" id="step"></p><p class="cue" id="cue" aria-live="polite"></p><p class="sec" id="sec"></p><p class="rep" id="rep"></p>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="btns"><button class="go" id="go">開始</button><button id="skip">跳過</button><button id="stop">結束</button><button id="camOff" hidden>關鏡頭</button></div>
+  <p class="tip" id="tip"></p>
+ </div>
 </div>
-<p class="foot">只在搭車、坐著時練習，開車或騎車時請勿使用。本工具為輔助，不取代醫師或物理治療師評估。<span id="cnt"></span></p>
-<script>
-{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0');const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-let prefs={},log={};try{prefs=JSON.parse(localStorage.getItem('cmMirror.p'))||{};log=JSON.parse(localStorage.getItem('cmMirror.log'))||{}}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem('cmMirror.p',JSON.stringify(prefs));localStorage.setItem('cmMirror.log',JSON.stringify(log))}catch(e){}};
-const days={};const day=k=>days[k]||(days[k]={done:{}});
-const persist=k=>{if(days[k].cm){log[k]=(log[k]||0)+days[k].cm;days[k].cm=0;saveLocal();showCnt()}};
-const renderList=()=>{},renderProgress=()=>{};
-function showCnt(){const n=Object.values(log).reduce((s,x)=>s+x,0);$('#cnt').textContent=n?` 已在這支手機完成 ${n} 次通勤練習（今天 ${log[today()]||0} 次）。`:''}
-let actx=null;
-function beep(f,ms){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+ms/1000);o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
-/* ---------- 通勤模式 ---------- */
-const CM=[
- {ex:'massage1',n:'左臉按摩',hold:30,rest:0,reps:4,cue:['額頭畫小圈','眼周輕按（避開眼球）','臉頰畫小圈','嘴角與下巴']},
- {ex:'sepEye',n:'慢慢輕閉眼',hold:5,rest:5,reps:6,cue:['非常慢地輕閉眼，嘴角不動'],tip:'手指輕放左嘴角，嘴角一動就停'},
- {ex:'sepSmile',n:'小小的閉唇微笑',hold:5,rest:5,reps:6,cue:['嘴角輕輕往上，左眼保持張開'],tip:'笑到左眼不會變小的幅度就好'},
- {ex:'brow',n:'輕抬眉',hold:5,rest:5,reps:6,cue:['慢慢抬眉，右邊少出點力']},
- {ex:'pucker',n:'噘嘴',hold:5,rest:5,reps:6,cue:['嘴唇往前，保持在中線']},
- {ex:'puff',n:'鼓頰',hold:5,rest:5,reps:6,cue:['閉嘴把兩頰鼓起'],tip:'戴口罩也可以做'},
- {ex:'massage2',n:'收操伸展',hold:30,rest:0,reps:2,cue:['臉頰往耳朵方向輕拉','嘴角往外上方輕推']}];
-const cmTotal=CM.reduce((s,c)=>s+c.reps*(c.hold+c.rest),0);
-let cs={i:0,rep:1,ph:'idle',end:0,left:0,paused:false,t:null,doneSec:0};
-function cmStepSec(i){const c=CM[i];return c.reps*(c.hold+c.rest)}
-function cmStart(ph){const c=CM[cs.i];cs.ph=ph;cs.end=Date.now()+(ph==='hold'?c.hold:c.rest)*1000;if(prefs.cmSound!==false)beep(ph==='hold'?880:520,180);else try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
-function cmMark(i){const c=CM[i],k=today(),d=day(k);d.done[c.ex]=c.reps}
-function cmAdvance(){const c=CM[cs.i];
-  if(cs.ph==='hold'&&c.rest>0){cmStart('rest');return}
-  if(cs.rep<c.reps){cs.rep++;cmStart('hold');return}
-  cmMark(cs.i);
-  if(cs.i<CM.length-1){cs.i++;cs.rep=1;cmStart('hold');return}
-  clearInterval(cs.t);cs.t=null;cs.ph='done';const k=today(),d=day(k);d.cm=(d.cm||0)+1;persist(k);beep(1040,500);renderProgress()}
-function cmTick(){if(cs.paused||cs.ph==='idle'||cs.ph==='done')return;let g=0;while(Date.now()>=cs.end&&cs.ph!=='done'&&g++<50)cmAdvance();cmDraw()}
-function cmElapsed(){let s=0;for(let j=0;j<cs.i;j++)s+=cmStepSec(j);const c=CM[cs.i];if(cs.ph==='idle')return 0;if(cs.ph==='done')return cmTotal;
-  const left=cs.paused?cs.left:Math.max(0,(cs.end-Date.now())/1000);s+=(cs.rep-1)*(c.hold+c.rest)+(cs.ph==='hold'?c.hold-left:c.hold+c.rest-left);return s}
-function cmDraw(){const c=CM[cs.i],left=cs.paused?cs.left:Math.max(0,(cs.end-Date.now())/1000);
-  const cue=c.cue[c.hold>=30?Math.min(c.cue.length-1,cs.rep-1):0];
-  $('#cmStep').textContent=cs.ph==='done'?'完成！':`${cs.i+1} / ${CM.length}　${c.n}`;
-  $('#cmCue').textContent=cs.ph==='idle'?'準備好就按開始':cs.ph==='done'?'今天的通勤練習完成了':cs.paused?'暫停中':cs.ph==='rest'?'放鬆':cue;
-  $('#cmCue').style.color=cs.ph==='rest'||cs.ph==='done'?'var(--rest)':'';
-  $('#cmSec').textContent=cs.ph==='idle'?Math.round(cmTotal/60)+' 分鐘':cs.ph==='done'?'✓':Math.ceil(left);
-  $('#cmRep').textContent=cs.ph==='idle'||cs.ph==='done'?'':c.hold>=30?`第 ${cs.rep} / ${c.reps} 段`:`第 ${cs.rep} / ${c.reps} 次`;
-  $('#cmTip').textContent=cs.ph==='idle'?'不用一直看螢幕：聽到「嗶」高音開始動作、低音放鬆，會自動換下一個。':cs.ph==='done'?'已記到今天的紀錄。到公司後若方便，可以到「紀錄」補上今天的感受分數。':(c.tip||'');
-  $('#cmBar').style.width=(cmElapsed()/cmTotal*100)+'%';
-  $('#cmGo').textContent=cs.ph==='idle'?'開始':cs.ph==='done'?'再做一次':cs.paused?'繼續':'暫停';
-  $('#cmSkip').disabled=cs.ph==='idle'||cs.ph==='done'}
-$('#cmGo').onclick=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
-  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
-  if(cs.ph==='idle'||cs.ph==='done'){cs={...cs,i:0,rep:1,paused:false};cmStart('hold');clearInterval(cs.t);cs.t=setInterval(cmTick,200)}
-  else if(!cs.paused){cs.paused=true;cs.left=Math.max(0,(cs.end-Date.now())/1000)}
-  else{cs.paused=false;cs.end=Date.now()+cs.left*1000}
-  cmDraw()};
-$('#cmSkip').onclick=()=>{if(cs.ph==='idle'||cs.ph==='done')return;cs.paused=false;if(cs.i<CM.length-1){cs.i++;cs.rep=1;cmStart('hold')}else{clearInterval(cs.t);cs.t=null;cs.ph='done';const k=today(),d=day(k);d.cm=(d.cm||0)+1;persist(k);renderProgress()}cmDraw()};
-$('#cmStop').onclick=()=>{clearInterval(cs.t);cs={i:0,rep:1,ph:'idle',end:0,left:0,paused:false,t:null};cmDraw()};
-$('#cmSound').checked=prefs.cmSound!==false;$('#cmSound').onchange=e=>{prefs.cmSound=e.target.checked;saveLocal()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)cmTick()});
-
-
-let stream=null;
-$('#camBtn').onclick=async()=>{const m=$('#camMsg');try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});const v=$('#camv');v.srcObject=stream;await v.play().catch(()=>{});$('#ph').hidden=true;$('#lbl').hidden=false;$('#camOff').hidden=false}
- catch(e){m.textContent=e&&e.name==='NotAllowedError'?'鏡頭權限被拒絕：請到設定允許這個網站使用相機後重試。':'無法開啟鏡頭（'+(e&&e.name||e)+'）'}};
-$('#camOff').onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#camv').srcObject=null;$('#ph').hidden=false;$('#lbl').hidden=true;$('#camOff').hidden=true};
-showCnt();cmDraw();
-}
-</script></body></html>
+<section class="sum" id="sum" hidden><h2>今天的回饋</h2><div id="sumTxt"></div><div id="sumTbl"></div><video id="replay" controls playsinline hidden></video></section>
+<div class="more">
+ <p class="small" id="anaMsg"></p>
+ <details><summary>練習項目</summary><ol class="lst" id="list"></ol><p class="small">● 量測：這些動作開始前有 3 秒「放鬆準備」當作基準，練習中自動錄影並比較左右臉。熱敷、按摩、伸展不錄影。</p></details>
+ <details><summary>設定</summary><label class="opt"><input type="checkbox" id="snd">提示音（建議戴耳機；iPhone 需關閉靜音模式）</label><label class="opt"><input type="checkbox" id="rcd">錄下練習片段，結束後可重播（只存在這次開啟期間）</label></details>
+ <details><summary>練習紀錄</summary><ul class="lst" id="hist"></ul></details>
+</div>
+<p class="foot">只在搭車、坐著或在家時練習，開車或騎車時請勿使用。左右臉百分比為影像估算，不等同臨床評估；本工具為輔助，不取代醫師或物理治療師。</p>
+<script src="app.js"></script>
+</body></html>
