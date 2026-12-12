@@ -26,13 +26,16 @@ const REC={brow:'brow',eyesoft:'eye',eyefirm:'eye',sepEye:'eye',smile:'smile',gr
 const MIN={brow:.02,eye:.25,smile:.03,pucker:.015,puff:.008,nose:.012};
 const COMMUTE=[['massage1',{reps:4}],['sepEye',{reps:6}],['sepSmile',{reps:6}],['brow',{reps:6}],['pucker',{reps:6}],['puff',{reps:6}],['massage2',{reps:2}]];
 const SYN=['無','輕微','明顯','嚴重'];
+const ASSESS=[['brow',{reps:3,hold:4,rest:3}],['eyesoft',{reps:3,hold:4,rest:3}],['grin',{reps:3,hold:4,rest:3}],['pucker',{reps:3,hold:4,rest:3}],['puff',{reps:3,hold:4,rest:3}]];
+const ACUE={brow:'把眉毛抬到最高',eyesoft:'輕輕閉上雙眼',grin:'露齒微笑到最大',pucker:'嘴唇往前噘到最大',puff:'閉嘴把兩頰鼓到最大'};
+let restS=[];
 let prefs={},hist=[];
 try{prefs=JSON.parse(localStorage.getItem('faceMirror.p'))||{};hist=JSON.parse(localStorage.getItem('faceMirror.sessions'))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem('faceMirror.p',JSON.stringify(prefs));localStorage.setItem('faceMirror.sessions',JSON.stringify(hist.slice(-400)))}catch(e){}};
 // 舊版通勤次數併入
 try{const old=JSON.parse(localStorage.getItem('cmMirror.log')||'null');if(old&&!prefs.migrated){for(const[k,n]of Object.entries(old))for(let i=0;i<n;i++)hist.push({date:k,mode:'commute',res:{},done:7,total:7});prefs.migrated=1;save()}}catch(e){}
-let mode=prefs.mode||'full';
-function steps(){if(mode==='full')return EX.map(e=>({...e}));return COMMUTE.map(([id,o])=>({...EX.find(e=>e.id===id),...o}))}
+let mode=prefs.mode||(hist.some(h=>h.mode==='assess')?'full':'assess');
+function steps(){if(mode==='assess')return ASSESS.map(([id,o])=>({...EX.find(e=>e.id===id),...o}));if(mode==='full')return EX.map(e=>({...e}));return COMMUTE.map(([id,o])=>({...EX.find(e=>e.id===id),...o}))}
 let S=steps();
 const stepSec=s=>s.reps*(s.hold+s.rest)+(REC[s.id]?3:0);
 const total=()=>S.reduce((a,s)=>a+stepSec(s),0);
@@ -47,7 +50,7 @@ function loadFL(){if(flP)return flP;$('#anaMsg').textContent='載入分析模型
     FL=await m.FaceLandmarker.createFromOptions(fs,{canvas:document.createElement('canvas'),baseOptions:{modelAssetPath:new URL('./mp/face_landmarker.task',location.href).href,delegate:'CPU'},runningMode:'VIDEO',numFaces:1});
     $('#anaMsg').textContent='分析就緒：練習中會自動量測左右臉';return FL})().catch(e=>{flP=null;$('#anaMsg').textContent='分析模型載入失敗（'+String(e&&e.message||e).slice(0,80)+'），仍可當鏡子使用';throw e});return flP}
 async function camOn(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play().catch(()=>{});
-    $('#ph').hidden=true;$('#lbl').hidden=false;$('#camOff').hidden=false;loadFL().catch(()=>{});clearInterval(anaT);anaT=setInterval(analyze,125)}
+    $('#ph').hidden=true;$('#lbl').hidden=false;$('#camOff').hidden=false;loadFL().catch(()=>{});clearInterval(anaT);anaT=setInterval(analyze,125);draw()}
   catch(e){$('#camMsg').textContent=e&&e.name==='NotAllowedError'?'鏡頭權限被拒絕：請到 iPhone 設定 → Safari → 相機，允許後重試。':'無法開啟鏡頭（'+(e&&e.name||e)+'）'}}
 function camOffF(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;clearInterval(anaT);$('#ph').hidden=false;$('#lbl').hidden=true;$('#camOff').hidden=true;$('#meter').hidden=true}
 $('#camBtn').onclick=camOn;$('#camOff').onclick=camOffF;
@@ -66,7 +69,7 @@ function analyze(){if(!FL||!stream||video.readyState<2)return;const s=S[st.i];co
   const lm=r&&r.faceLandmarks&&r.faceLandmarks[0];if(!lm){$('#mtxt').textContent='找不到臉，請讓臉在畫面中央';$('#meter').hidden=false;return}
   const x=feat(lm);
   if(st.ph!=='hold'){baseBuf.push(x);if(baseBuf.length>6)baseBuf.shift();$('#meter').hidden=true;return}
-  if(!base)base=avgF(baseBuf.length?baseBuf:[x]);
+  if(!base){base=avgF(baseBuf.length?baseBuf:[x]);if(mode==='assess')restS.push(base)}
   const dl=disp(kind,x,base,'L'),dr=disp(kind,x,base,'R'),sy=synV(kind,x,base);
   if(!repPeak||dl+dr>repPeak.dl+repPeak.dr)repPeak={dl,dr,sy};
   const show=dr>MIN[kind]*0.6;const ratio=show?Math.max(0,Math.min(1.5,dl/dr)):null;
@@ -98,19 +101,20 @@ function elapsed(){if(st.ph==='idle')return 0;if(st.ph==='done')return total();l
 function draw(){const s=S[st.i],left=st.paused?st.left:Math.max(0,(st.end-Date.now())/1000),sec=Math.ceil(left);
   const mm=x=>x>=60?Math.floor(x/60)+':'+pad(x%60):x;
   $('#step').textContent=st.ph==='done'?'完成！':`${st.i+1} / ${S.length}　${s.n}`;
-  const cue=MCUE[s.id]?MCUE[s.id][Math.min(MCUE[s.id].length-1,st.rep-1)]:CUE[s.id]||s.n;
+  const cue=mode==='assess'&&ACUE[s.id]?ACUE[s.id]:MCUE[s.id]?MCUE[s.id][Math.min(MCUE[s.id].length-1,st.rep-1)]:CUE[s.id]||s.n;
   $('#cue').textContent=st.ph==='idle'?'準備好就按開始':st.ph==='done'?'今天的練習完成了':st.paused?'暫停中':st.ph==='prep'?'放鬆臉，準備…':st.ph==='rest'?'放鬆':cue;
   $('#cue').className='cue'+(st.ph==='rest'||st.ph==='prep'?' rest':'');
   $('#sec').textContent=st.ph==='idle'?Math.round(total()/60)+' 分鐘':st.ph==='done'?'✓':mm(sec);
   $('#rep').textContent=['idle','done','prep'].includes(st.ph)?(st.ph==='prep'&&REC[s.id]&&stream?'● 錄影量測中':''):s.hold>=30&&s.reps>1?`第 ${st.rep} / ${s.reps} 段`:s.reps>1?`第 ${st.rep} / ${s.reps} 次`:'';
-  $('#tip').textContent=st.ph==='idle'?'聽到高音「嗶」開始動作、低音放鬆，會自動換下一個。':(s.t&&s.t[0])||'';
+  const lastA=hist.filter(h=>h.mode==='assess').pop(),dA=lastA?Math.floor((new Date(today())-new Date(lastA.date))/864e5):null;
+  $('#tip').textContent=st.ph==='idle'?(mode==='assess'?(stream?'5 個動作各做 3 次，每次先放鬆再做到最大。臉放在畫面中央、頭不要動。建議每月一次。':'請先開啟上方鏡頭，檢測需要量測臉部。'):(dA==null?'還沒做過檢測，建議先切到「檢測」建立基準線。 ':dA>=30?'距上次檢測超過一個月，可以切到「檢測」重測。 ':'')+'聽到高音「嗶」開始動作、低音放鬆，會自動換下一個。'):(s.t&&s.t[0])||'';
   $('#bar').style.width=(elapsed()/total()*100)+'%';
   $('#go').textContent=st.ph==='idle'?'開始':st.ph==='done'?'再做一次':st.paused?'繼續':'暫停';
   $('#skip').disabled=$('#stop').disabled=st.ph==='idle'||st.ph==='done';
   $('#recDot').hidden=!(rec&&!st.paused)}
 $('#go').onclick=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
-  if(st.ph==='idle'||st.ph==='done'){S=steps();results={};doneSteps=0;clips={};$('#sum').hidden=true;st={i:0,rep:1,ph:'idle',end:0,left:0,paused:false,t:null};startStep();clearInterval(st.t);st.t=setInterval(tick,200);modeLock(true)}
+  if(st.ph==='idle'||st.ph==='done'){S=steps();results={};doneSteps=0;clips={};restS=[];$('#sum').hidden=true;st={i:0,rep:1,ph:'idle',end:0,left:0,paused:false,t:null};startStep();clearInterval(st.t);st.t=setInterval(tick,200);modeLock(true)}
   else if(!st.paused){st.paused=true;st.left=Math.max(0,(st.end-Date.now())/1000);try{rec&&rec.state==='recording'&&rec.pause()}catch(e){}}
   else{st.paused=false;st.end=Date.now()+st.left*1000;try{rec&&rec.state==='paused'&&rec.resume()}catch(e){}}
   draw()};
@@ -123,8 +127,14 @@ function streak(){const ds=new Set(hist.map(h=>h.date));let n=0,d=new Date();if(
 function prevFor(id){for(let j=hist.length-2;j>=0;j--){const r=hist[j].res&&hist[j].res[id];if(r)return r}return null}
 function firstFor(id){for(const h of hist){const r=h.res&&h.res[id];if(r)return r}return null}
 function finishAll(){clearInterval(st.t);recStop();st.ph='done';beep(1040,500);modeLock(false);
-  hist.push({date:today(),mode,res:results,done:doneSteps,total:S.length,ts:Date.now()});save();setTimeout(showSum,400);draw()}
-function showSum(){const ids=Object.keys(results),k=streak(),n=hist.filter(h=>h.date===today()).length;
+  const entry={date:today(),mode,res:results,done:doneSteps,total:S.length,ts:Date.now()};
+  if(mode==='assess'){const g=r=>r<.1?1:r<.35?2:r<.6?3:r<.85?4:5;const ks=ASSESS.map(a=>a[0]);
+    if(ks.every(k=>results[k])){const vol=ks.reduce((a,k)=>a+g(results[k].r),0)*4,syn=ks.reduce((a,k)=>a+results[k].sy,0);
+      let rv=0;if(restS.length){const md2=a=>a.slice().sort((p,q)=>p-q)[a.length>>1];const er=md2(restS.map(b=>b.L.eye/(b.R.eye||1))),my=md2(restS.map(b=>b.L.m[1]-b.R.m[1])),bw=md2(restS.map(b=>b.L.brow-b.R.brow));
+        rv=(Math.abs(1-er)>.15?1:0)+(Math.abs(my)>.04?1:0)+(Math.abs(bw)>.05?1:0);entry.rest={eye:Math.round(er*100)/100}}
+      entry.score={vol,syn,restS:rv*5,total:Math.max(0,vol-rv*5-syn)}}}
+  hist.push(entry);save();setTimeout(showSum,400);draw()}
+function showSum(){if(mode==='assess')return showAssess();const ids=Object.keys(results),k=streak(),n=hist.filter(h=>h.date===today()).length;
   const rows=ids.map(id=>{const e=EX.find(x=>x.id===id),r=results[id],p=prevFor(id),f=firstFor(id);return{id,n:e.n,r,p,f}});
   const ok=rows.filter(x=>!x.r.low&&(!x.p||!x.p.low));const up=ok.filter(x=>x.p&&x.r.r-x.p.r>=.05),down=ok.filter(x=>x.p&&x.r.r-x.p.r<=-.08),syn=rows.filter(x=>!x.r.low&&x.r.sy>=2),best=rows.filter(x=>!x.r.low).sort((a,b)=>Math.min(b.r.r,1)-Math.min(a.r.r,1))[0];
   const fb=[];
@@ -139,11 +149,26 @@ function showSum(){const ids=Object.keys(results),k=streak(),n=hist.filter(h=>h.
   $('#sumTxt').innerHTML=`<p class="cheer">${esc(cheer)}</p><ul>${fb.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   $('#sumTbl').innerHTML=rows.length?`<table><thead><tr><th>動作</th><th class="n">今天</th><th class="n">上次</th><th class="n">第一次</th><th class="n">聯帶</th><th></th></tr></thead><tbody>${rows.map(x=>{const i=S.findIndex(s=>s.id===x.id);return`<tr><td>${esc(x.n)}${x.r.low?' <span class="warn">*</span>':''}</td><td class="n">${Math.round(x.r.r*100)}%</td><td class="n">${x.p?Math.round(x.p.r*100)+'%':'—'}</td><td class="n">${x.f&&x.f!==x.r?Math.round(x.f.r*100)+'%':'—'}</td><td class="n">${SYN[x.r.sy]}</td><td>${clips[i]?`<button class="play" data-i="${i}">重播</button>`:''}</td></tr>`}).join('')}</tbody></table><p class="small">% 為左臉動作幅度相對右臉（右臉 = 100%），由影像估算，僅供自己前後比較。${rows.some(x=>x.r.low)?' * 動作偵測幅度太小，數字可能不準。':''}</p>`:'';
   for(const b of document.querySelectorAll('.play'))b.onclick=()=>{const v=$('#replay');v.src=clips[+b.dataset.i];v.hidden=false;v.play().catch(()=>{});v.scrollIntoView({behavior:'smooth',block:'center'})};
-  $('#sum').hidden=false;$('#sum').scrollIntoView({behavior:'smooth'});renderHist()}
-function renderHist(){const h=hist.slice().reverse().slice(0,20);$('#hist').innerHTML=h.length?h.map(x=>{const rs=Object.values(x.res||{});const av=rs.length?Math.round(rs.reduce((s,r)=>s+r.r,0)/rs.length*100)+'%':'—';return`<li><span>${esc(md(x.date))} ${x.mode==='commute'?'通勤版':'完整版'}</span><span class="small">${x.done}/${x.total} 步 · 平均左臉 ${av}</span></li>`}).join(''):'<li class="small">還沒有紀錄</li>'}
+  $('#sum').querySelector('h2').textContent='今天的回饋';$('#sum').hidden=false;$('#sum').scrollIntoView({behavior:'smooth'});renderHist()}
+function showAssess(){const as=hist.filter(h=>h.mode==='assess'),cur=as[as.length-1],first=as[0],prev=as.length>1?as[as.length-2]:null;
+  const sc=h=>h&&h.score?h.score.total:null;const g=r=>r<.1?1:r<.35?2:r<.6?3:r<.85?4:5;
+  const fb=[];
+  if(sc(cur)==null)fb.push(stream?'這次有些動作沒有量到臉，分數算不出來。請讓臉在畫面中央、光線亮一點，再檢測一次。':'檢測需要開啟上方鏡頭才能量測，請開啟鏡頭後再做一次。');
+  else if(as.length===1)fb.push(`這是你的第一次檢測，分數 ${sc(cur)} 會當作「基準線」。之後建議每月檢測一次，就能看出變化。`);
+  else{const d=sc(cur)-sc(first);fb.push(`和基準線（${md(first.date)}，${sc(first)??'—'} 分）相比${sc(first)==null?'':d>=3?`進步了 ${d} 分，持續練習有效果！`:d<=-3?`低了 ${-d} 分，可能是當天疲勞或角度不同，下次同樣光線、距離再測一次確認。`:'大致持平。神經恢復常以月為單位，穩定也是好事。'}`)}
+  const cheer=CHEER[Math.floor(Math.random()*CHEER.length)];
+  $('#sumTxt').innerHTML=`<p class="small" style="margin:0">檢測分數（仿 Sunnybrook 概念的影像估算）</p><p class="sec" style="text-align:left;font-size:56px">${sc(cur)??'—'}<span class="small"> / 100</span></p><p class="cheer">${esc(cheer)}</p><ul>${fb.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  const ks=ASSESS.map(a=>a[0]);
+  $('#sumTbl').innerHTML=`<table><thead><tr><th>動作</th><th class="n">左/右</th><th class="n">等級</th><th class="n">聯帶</th><th class="n">${prev?'上次':''}</th><th class="n">基準線</th><th></th></tr></thead><tbody>${ks.map(id=>{const e=EX.find(x=>x.id===id),r=cur.res[id],i=S.findIndex(s=>s.id===id),p=prev&&prev.res[id],f=as.length>1&&first.res[id];
+    return`<tr><td>${esc(e.n)}${r&&r.low?' <span class="warn">*</span>':''}</td><td class="n">${r?Math.round(r.r*100)+'%':'—'}</td><td class="n">${r?g(r.r)+'/5':'—'}</td><td class="n">${r?SYN[r.sy]:'—'}</td><td class="n">${p?Math.round(p.r*100)+'%':''}</td><td class="n">${f?Math.round(f.r*100)+'%':'—'}</td><td>${clips[i]?`<button class="play" data-i="${i}">重播</button>`:''}</td></tr>`}).join('')}</tbody></table>
+    ${cur.score?`<p class="small">分數 = 主動動作 ${cur.score.vol} − 靜止不對稱 ${cur.score.restS} − 聯帶運動 ${cur.score.syn}。左/右 % 為左臉動作幅度相對右臉。這是影像估算，不等同醫師的臨床評分或肌電圖檢查。</p>`:''}`;
+  for(const b of document.querySelectorAll('.play'))b.onclick=()=>{const v=$('#replay');v.src=clips[+b.dataset.i];v.hidden=false;v.play().catch(()=>{});v.scrollIntoView({behavior:'smooth',block:'center'})};
+  $('#sum').querySelector('h2').textContent='檢測結果';$('#sum').hidden=false;$('#sum').scrollIntoView({behavior:'smooth'});renderHist()}
+function renderHist(){const h=hist.slice().reverse().slice(0,20);$('#hist').innerHTML=h.length?h.map(x=>{const rs=Object.values(x.res||{});const av=rs.length?Math.round(rs.reduce((s,r)=>s+r.r,0)/rs.length*100)+'%':'—';return`<li><span>${esc(md(x.date))} ${x.mode==='commute'?'通勤版':x.mode==='assess'?'檢測':'完整版'}</span><span class="small">${x.mode==='assess'?(x.score?'分數 '+x.score.total:'未完成'):x.done+'/'+x.total+' 步'} · 平均左臉 ${av}</span></li>`}).join(''):'<li class="small">還沒有紀錄</li>'}
 /* ---------- 模式與設定 ---------- */
 function modeLock(on){for(const b of document.querySelectorAll('.mode button'))b.disabled=on}
 function setMode(m){mode=m;prefs.mode=m;save();S=steps();for(const b of document.querySelectorAll('.mode button'))b.classList.toggle('on',b.dataset.m===m);
+  $('#mAs').textContent='檢測 約 3 分';
   $('#mFull').textContent=`完整版 約 ${Math.round(EX.reduce((a,s)=>a+stepSec(s),0)/60)} 分`;$('#mCom').textContent=`通勤版 約 ${Math.round(COMMUTE.reduce((a,[id,o])=>a+stepSec({...EX.find(e=>e.id===id),...o}),0)/60)} 分`;
   $('#list').innerHTML=S.map(s=>`<li>${esc(s.n)}${REC[s.id]?' <span class="small">● 量測</span>':''}<span class="small">${s.hold>=60?Math.round(s.hold/60)+' 分鐘':s.hold>=30?Math.round(s.reps*s.hold/60)+' 分鐘':s.reps+' 次'}</span></li>`).join('');st.ph==='idle'&&draw()}
 for(const b of document.querySelectorAll('.mode button'))b.onclick=()=>setMode(b.dataset.m);
