@@ -41,7 +41,15 @@ const stepSec=s=>s.reps*(s.hold+s.rest)+(REC[s.id]?3:0);
 const total=()=>S.reduce((a,s)=>a+stepSec(s),0);
 /* ---------- 聲音 ---------- */
 let actx=null;
-function beep(f,ms){if(prefs.sound===false)return;try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+ms/1000);o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}}
+// 靜音模式也能響：iOS 16.4+ 的 audioSession 設為 playback；舊版改用 <audio> 播放
+const wav=(f,ms)=>{const sr=22050,n=Math.floor(sr*ms/1000),b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(2*Math.PI*f*i/sr)*Math.exp(-4*i/n)*9000,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))};
+const AU={};for(const f of[520,880,1040])AU[f]=new Audio(wav(f,f===1040?500:200));
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type=prefs.silent===false?'auto':'playback'}catch(e){}
+  if(prefs.silent!==false&&!navigator.audioSession)for(const a of Object.values(AU)){try{a.muted=true;a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{})}catch(e){}}}
+function beep(f,ms){if(prefs.sound===false)return;
+  if(prefs.silent!==false&&!navigator.audioSession&&AU[f]){try{AU[f].currentTime=0;AU[f].play().catch(()=>{})}catch(e){}return}try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+ms/1000);o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}}
 /* ---------- 鏡頭與分析 ---------- */
 let stream=null,FL=null,flP=null,lastTs=0,anaT=null,live=null;
 const video=$('#camv');
@@ -112,7 +120,7 @@ function draw(){const s=S[st.i],left=st.paused?st.left:Math.max(0,(st.end-Date.n
   $('#go').textContent=st.ph==='idle'?'開始':st.ph==='done'?'再做一次':st.paused?'繼續':'暫停';
   $('#skip').disabled=$('#stop').disabled=st.ph==='idle'||st.ph==='done';
   $('#recDot').hidden=!(rec&&!st.paused)}
-$('#go').onclick=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
+$('#go').onclick=()=>{unlockAudio();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
   if(st.ph==='idle'||st.ph==='done'){S=steps();results={};doneSteps=0;clips={};restS=[];$('#sum').hidden=true;st={i:0,rep:1,ph:'idle',end:0,left:0,paused:false,t:null};startStep();clearInterval(st.t);st.t=setInterval(tick,200);modeLock(true)}
   else if(!st.paused){st.paused=true;st.left=Math.max(0,(st.end-Date.now())/1000);try{rec&&rec.state==='recording'&&rec.pause()}catch(e){}}
@@ -173,6 +181,7 @@ function setMode(m){mode=m;prefs.mode=m;save();S=steps();for(const b of document
   $('#list').innerHTML=S.map(s=>`<li>${esc(s.n)}${REC[s.id]?' <span class="small">● 量測</span>':''}<span class="small">${s.hold>=60?Math.round(s.hold/60)+' 分鐘':s.hold>=30?Math.round(s.reps*s.hold/60)+' 分鐘':s.reps+' 次'}</span></li>`).join('');st.ph==='idle'&&draw()}
 for(const b of document.querySelectorAll('.mode button'))b.onclick=()=>setMode(b.dataset.m);
 $('#snd').checked=prefs.sound!==false;$('#snd').onchange=e=>{prefs.sound=e.target.checked;save()};
+$('#sil').checked=prefs.silent!==false;$('#sil').onchange=e=>{prefs.silent=e.target.checked;save();unlockAudio()};
 $('#rcd').checked=prefs.record!==false;$('#rcd').onchange=e=>{prefs.record=e.target.checked;save()};
 setMode(mode);renderHist();draw();
 }
