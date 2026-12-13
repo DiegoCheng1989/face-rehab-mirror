@@ -60,7 +60,7 @@ function loadFL(){if(flP)return flP;$('#anaMsg').textContent='載入分析模型
 async function camOn(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});video.srcObject=stream;await video.play().catch(()=>{});
     $('#ph').hidden=true;$('#lbl').hidden=false;$('#camOff').hidden=false;loadFL().catch(()=>{});clearInterval(anaT);anaT=setInterval(analyze,125);draw()}
   catch(e){$('#camMsg').textContent=e&&e.name==='NotAllowedError'?'鏡頭權限被拒絕：請到 iPhone 設定 → Safari → 相機，允許後重試。':'無法開啟鏡頭（'+(e&&e.name||e)+'）'}}
-function camOffF(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;clearInterval(anaT);$('#ph').hidden=false;$('#lbl').hidden=true;$('#camOff').hidden=true;$('#meter').hidden=true}
+function camOffF(){drawLines(null);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;clearInterval(anaT);$('#ph').hidden=false;$('#lbl').hidden=true;$('#camOff').hidden=true;$('#meter').hidden=true}
 $('#camBtn').onclick=camOn;$('#camOff').onclick=camOffF;
 function feat(lm){const W=video.videoWidth||640,H=video.videoHeight||480;const pt=i=>[lm[i].x*W,lm[i].y*H];const a=pt(133),b=pt(362),O=[(a[0]+b[0])/2,(a[1]+b[1])/2],ro=pt(33),lo=pt(263);
   const s=Math.hypot(lo[0]-ro[0],lo[1]-ro[1])||1;let e=[b[0]-a[0],b[1]-a[1]];const nn=Math.hypot(e[0],e[1])||1;e=[e[0]/nn,e[1]/nn];const ey=[-e[1],e[0]];
@@ -72,9 +72,18 @@ function disp(kind,x,z,S2){const a=x[S2],b=z[S2];return kind==='brow'?a.brow-b.b
 function synV(kind,x,z){return kind==='eye'?(Math.hypot(x.L.m[0]-z.L.m[0],x.L.m[1]-z.L.m[1])-Math.hypot(x.R.m[0]-z.R.m[0],x.R.m[1]-z.R.m[1])):((1-x.L.eye/(z.L.eye||1))-(1-x.R.eye/(z.R.eye||1)))}
 // 量測狀態
 let baseBuf=[],base=null,repPeak=null,stepRec=null;
-function analyze(){if(!FL||!stream||video.readyState<2)return;const s=S[st.i];const kind=s&&REC[s.id];if(!kind||st.paused||!['prep','hold','rest'].includes(st.ph)){$('#meter').hidden=true;return}
+function drawLines(lm){const c=$('#ov'),W=c.clientWidth,H=c.clientHeight;if(c.width!==W||c.height!==H){c.width=W;c.height=H}const x=c.getContext('2d');x.clearRect(0,0,W,H);
+  if(!lm||prefs.lines===false){$('#tilt').hidden=true;return}
+  const vw=video.videoWidth||640,vh=video.videoHeight||480,k=Math.max(W/vw,H/vh),ox=(W-vw*k)/2,oy=(H-vh*k)/2,P=i=>[lm[i].x*vw*k+ox,lm[i].y*vh*k+oy];
+  const line=(a,b,col,ext)=>{const p=P(a),q=P(b),dx=q[0]-p[0],dy=q[1]-p[1];x.strokeStyle=col;x.lineWidth=2.5;x.beginPath();x.moveTo(p[0]-dx*ext,p[1]-dy*ext);x.lineTo(q[0]+dx*ext,q[1]+dy*ext);x.stroke();
+    for(const t of[p,q]){x.fillStyle=col;x.beginPath();x.arc(t[0],t[1],4,0,7);x.fill()}};
+  line(33,263,'rgba(92,197,204,.95)',.35);line(61,291,'rgba(255,138,107,.95)',.6);
+  const e1=P(33),e2=P(263),ang=Math.atan2(e2[1]-e1[1],e2[0]-e1[0])*180/Math.PI;$('#tilt').hidden=Math.abs(ang)<4;}
+function analyze(){if(!FL||!stream||video.readyState<2)return;
   const ts=performance.now();if(ts<=lastTs)return;lastTs=ts;let r;try{r=FL.detectForVideo(video,ts)}catch(e){return}
-  const lm=r&&r.faceLandmarks&&r.faceLandmarks[0];if(!lm){$('#mtxt').textContent='找不到臉，請讓臉在畫面中央';$('#meter').hidden=false;return}
+  const lm=r&&r.faceLandmarks&&r.faceLandmarks[0];drawLines(lm);
+  const s=S[st.i];const kind=s&&REC[s.id];if(!kind||st.paused||!['prep','hold','rest'].includes(st.ph)){$('#meter').hidden=true;return}
+  if(!lm){$('#mtxt').textContent='找不到臉，請讓臉在畫面中央';$('#meter').hidden=false;return}
   const x=feat(lm);
   if(st.ph!=='hold'){baseBuf.push(x);if(baseBuf.length>6)baseBuf.shift();$('#meter').hidden=true;return}
   if(!base){base=avgF(baseBuf.length?baseBuf:[x]);if(mode==='assess')restS.push(base)}
@@ -182,6 +191,7 @@ function setMode(m){mode=m;prefs.mode=m;save();S=steps();for(const b of document
 for(const b of document.querySelectorAll('.mode button'))b.onclick=()=>setMode(b.dataset.m);
 $('#snd').checked=prefs.sound!==false;$('#snd').onchange=e=>{prefs.sound=e.target.checked;save()};
 $('#sil').checked=prefs.silent!==false;$('#sil').onchange=e=>{prefs.silent=e.target.checked;save();unlockAudio()};
+$('#lns').checked=prefs.lines!==false;$('#lns').onchange=e=>{prefs.lines=e.target.checked;save()};
 $('#rcd').checked=prefs.record!==false;$('#rcd').onchange=e=>{prefs.record=e.target.checked;save()};
 setMode(mode);renderHist();draw();
 }
