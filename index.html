@@ -20,8 +20,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "PingFang TC",
 .top{flex:1 1 48%;position:relative;background:#000;overflow:hidden;margin:0 10px;border-radius:18px}
 .top video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .guide{position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed rgba(255,255,255,.35);pointer-events:none}
-.lbl{position:absolute;top:8px;right:10px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px}
-.rdot{position:absolute;top:8px;left:10px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px;color:#ff6b6b}
+.lbl{position:absolute;top:8px;left:10px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px}
+.rdot{position:absolute;top:8px;right:10px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px;color:#ff6b6b}
 .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;color:var(--mut)}
 .meter{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.6);border-radius:12px;padding:8px 10px;font-size:14px}
 .mtrack{height:8px;background:rgba(255,255,255,.2);border-radius:9px;overflow:hidden;margin-top:4px}.mtrack i{display:block;height:100%;background:var(--hold);width:0;transition:width .15s}
@@ -51,7 +51,7 @@ label.opt{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px
 <div class="app">
  <div class="mode"><button data-m="assess" id="mAs">檢測</button><button data-m="full" id="mFull">完整版</button><button data-m="commute" id="mCom">通勤版</button></div>
  <div class="top"><video id="camv" playsinline muted autoplay></video><div class="guide"></div>
-  <span class="lbl" id="lbl" hidden>畫面右邊＝你的左臉</span><span class="rdot" id="recDot" hidden>● 錄影中</span>
+  <span class="lbl" id="lbl" hidden>← 你的左臉（像照鏡子）</span><span class="rdot" id="recDot" hidden>● 錄影中</span>
   <div class="meter" id="meter" hidden><span id="mtxt"></span><div class="mtrack"><i id="mbarL"></i></div></div>
   <div class="ph" id="ph"><b style="color:var(--ink);font-size:18px">上半部當鏡子用</b><span>練習中會自動錄下動作並量測左右臉。影像只在這支手機上，不上傳。</span><button id="camBtn">開啟鏡頭</button><span id="camMsg"></span></div>
  </div>
